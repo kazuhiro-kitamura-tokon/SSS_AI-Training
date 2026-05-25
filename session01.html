@@ -64,7 +64,7 @@
   .hero {
     background: linear-gradient(135deg, var(--blue-600) 0%, #4f46e5 50%, #7c3aed 100%);
     color: white;
-    padding: 72px 24px 52px;
+    padding: 108px 24px 52px;
     position: relative;
     overflow: hidden;
     flex-shrink: 0;
@@ -623,7 +623,7 @@
 
   /* ═══════ Responsive ═══════ */
   @media (max-width: 640px) {
-    .hero { padding: 52px 20px 40px; }
+    .hero { padding: 88px 20px 40px; }
     .hero h1 { font-size: 24px; }
     .page { padding: 36px 20px 64px; }
     .pillars, .fw-grid { grid-template-columns: 1fr; }
@@ -631,9 +631,70 @@
     .tab-btn { padding: 12px 14px; font-size: 12px; }
     .prompt-box { padding: 20px; font-size: 12.5px; }
   }
+
+  /* ═══════ Global Nav ═══════ */
+  .global-nav {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .global-nav-logo {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+    transition: opacity 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .global-nav-logo:hover { opacity: 0.7; }
+  .global-nav-logo svg { width: 16px; height: 16px; opacity: 0.7; }
+  .global-nav-sessions {
+    display: flex;
+    gap: 4px;
+  }
+  .global-nav-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.5);
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 100px;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .global-nav-link:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.1); }
+  .global-nav-link.active { color: rgba(255,255,255,0.95); background: rgba(255,255,255,0.15); }
+  @media (max-width: 640px) {
+    .global-nav { padding: 0 16px; height: 48px; }
+    .global-nav-logo { font-size: 13px; }
+    .global-nav-link { font-size: 10px; padding: 5px 8px; }
+  }
 </style>
 </head>
 <body>
+
+<!-- ═══════ Global Nav ═══════ -->
+<nav class="global-nav">
+  <a href="index.html" class="global-nav-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1m-2 0h2"/></svg>
+    AI Training
+  </a>
+  <div class="global-nav-sessions">
+    <a href="session01.html" class="global-nav-link active">S01</a>
+    <a href="session02.html" class="global-nav-link">S02</a>
+    <a href="session03.html" class="global-nav-link">S03</a>
+  </div>
+</nav>
 
 <!-- ═══════════════════════════════════════════ -->
 <!-- Hero -->
