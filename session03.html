@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIに "調査から資料作成" まで一気通貫でやらせる</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-50: #e8f0fe;
+    --blue-100: #d2e3fc;
+    --blue-200: #aecbfa;
+    --blue-500: #4285f4;
+    --blue-600: #1a73e8;
+    --blue-700: #1967d2;
+    --green-50: #e6f4ea;
+    --green-100: #ceead6;
+    --green-600: #1e8e3e;
+    --green-700: #188038;
+    --yellow-50: #fef7e0;
+    --yellow-100: #feefc3;
+    --yellow-600: #f9ab00;
+    --red-50: #fce8e6;
+    --red-100: #fad2cf;
+    --red-600: #d93025;
+    --purple-50: #f3e8fd;
+    --purple-100: #e8d0fb;
+    --purple-600: #9334e6;
+    --purple-700: #7627bb;
+    --gray-50: #f8f9fa;
+    --gray-100: #f1f3f4;
+    --gray-200: #e8eaed;
+    --gray-300: #dadce0;
+    --gray-400: #bdc1c6;
+    --gray-500: #9aa0a6;
+    --gray-600: #80868b;
+    --gray-700: #5f6368;
+    --gray-800: #3c4043;
+    --gray-900: #202124;
+    --shadow-sm: 0 1px 2px rgba(60,64,67,0.1), 0 1px 3px rgba(60,64,67,0.08);
+    --shadow-md: 0 1px 3px rgba(60,64,67,0.12), 0 4px 8px rgba(60,64,67,0.08);
+    --shadow-lg: 0 2px 6px rgba(60,64,67,0.12), 0 8px 24px rgba(60,64,67,0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+    /* Session 03 accent */
+    --accent: var(--purple-600);
+    --accent-dark: var(--purple-700);
+    --accent-bg: var(--purple-50);
+    --accent-border: var(--purple-100);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+
+  body {
+    font-family: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    line-height: 1.9;
+    font-size: 16px;
+    font-weight: 400;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ═══════ Hero ═══════ */
+  .hero {
+    background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 50%, #4c1d95 100%);
+    color: white;
+    padding: 72px 24px 52px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40%; right: -20%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  .hero-label {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+    margin-bottom: 14px;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .hero h1 {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 18px;
+    letter-spacing: -0.01em;
+  }
+  .hero p {
+    font-size: 15px;
+    line-height: 1.8;
+    opacity: 0.9;
+    max-width: 600px;
+  }
+  .hero-meta {
+    margin-top: 28px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .hero-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    opacity: 0.85;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .hero-meta-item svg { width: 18px; height: 18px; opacity: 0.9; }
+
+  /* ═══════ Tab Navigation ═══════ */
+  .tab-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 24px;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+  .tab-nav-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tab-nav-inner::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0;
+    padding: 14px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-600);
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-family: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+  }
+  .tab-btn:hover { color: var(--accent); background: var(--accent-bg); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ═══════ Page Container ═══════ */
+  .page-container { flex: 1; display: flex; flex-direction: column; }
+  .page {
+    display: none;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    animation: pageIn 0.3s ease;
+  }
+  .page.active { display: block; }
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ═══════ Page Footer Nav ═══════ */
+  .page-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--gray-200);
+  }
+  .page-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--gray-300);
+    background: white;
+    color: var(--gray-700);
+    transition: all 0.2s;
+    font-family: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+  }
+  .page-nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .page-nav-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .page-nav-btn.primary:hover { background: var(--accent-dark); }
+  .page-nav-btn.hidden { visibility: hidden; }
+  .page-counter { font-size: 13px; color: var(--gray-500); font-family: 'IBM Plex Sans', sans-serif; }
+
+  /* ═══════ Typography ═══════ */
+  .section-header { margin-bottom: 32px; }
+  .section-number {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .section-title { font-size: 24px; font-weight: 700; line-height: 1.4; }
+
+  .prose { font-size: 16px; line-height: 2; color: var(--gray-800); }
+  .prose p { margin-bottom: 20px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose strong { font-weight: 600; color: var(--gray-900); }
+
+  /* ═══════ Cards ═══════ */
+  .card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin: 28px 0;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-200);
+  }
+  .card-blue { background: var(--blue-50); border-color: var(--blue-200); }
+  .card-green { background: var(--green-50); border-color: var(--green-100); }
+  .card-yellow { background: var(--yellow-50); border-color: var(--yellow-100); }
+  .card-purple { background: var(--purple-50); border-color: var(--purple-100); }
+  .card-label {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .card-label-blue { color: var(--blue-600); }
+  .card-label-green { color: var(--green-700); }
+  .card-label-yellow { color: var(--yellow-600); }
+  .card-label-red { color: var(--red-600); }
+  .card-label-purple { color: var(--purple-600); }
+
+  /* ═══════ Callout ═══════ */
+  .callout {
+    background: linear-gradient(135deg, var(--purple-50) 0%, var(--blue-50) 100%);
+    border: 1px solid var(--purple-100);
+    border-radius: var(--radius);
+    padding: 28px 32px; margin: 32px 0;
+    text-align: center;
+  }
+  .callout-icon { font-size: 28px; margin-bottom: 12px; }
+  .callout-text { font-size: 18px; font-weight: 600; line-height: 1.7; margin-bottom: 8px; }
+  .callout-sub { font-size: 14px; color: var(--gray-700); line-height: 1.8; }
+
+  /* ═══════ Divider ═══════ */
+  .divider { height: 1px; background: var(--gray-200); margin: 36px 0; }
+
+  /* ═══════ Note ═══════ */
+  .note {
+    background: var(--yellow-50);
+    border: 1px solid var(--yellow-100);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px; margin: 20px 0;
+    font-size: 14px; line-height: 1.8; color: var(--gray-800);
+  }
+
+  /* ═══════ Practice Block ═══════ */
+  .practice {
+    background: white;
+    border: 2px dashed var(--purple-100);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin: 32px 0;
+  }
+  .practice-label {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .practice-label svg { width: 16px; height: 16px; }
+
+  /* ═══════ Steps ═══════ */
+  .steps { margin: 28px 0; }
+  .step { display: flex; gap: 16px; margin-bottom: 20px; align-items: flex-start; }
+  .step:last-child { margin-bottom: 0; }
+  .step-marker {
+    flex-shrink: 0; width: 32px; height: 32px;
+    background: var(--accent); color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 600;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .step-desc { font-size: 15px; color: var(--gray-700); line-height: 1.7; }
+
+  /* ═══════ Prompt Box ═══════ */
+  .prompt-box {
+    background: var(--gray-900); color: #e8eaed;
+    border-radius: var(--radius);
+    padding: 24px 28px; margin: 24px 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px; line-height: 1.8;
+    position: relative;
+  }
+  .prompt-box::before {
+    content: 'PROMPT';
+    position: absolute; top: 10px; right: 16px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.1em; color: var(--gray-500);
+  }
+
+  /* ═══════ Comparison ═══════ */
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 28px 0; }
+  .compare-card {
+    background: white; border-radius: var(--radius);
+    border: 1px solid var(--gray-200); padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .compare-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 2px var(--purple-100), var(--shadow-md); }
+  .compare-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    font-family: 'IBM Plex Sans', sans-serif; letter-spacing: 0.04em; margin-bottom: 10px;
+  }
+  .compare-card.highlight .compare-badge { background: var(--accent); color: white; }
+  .compare-card:not(.highlight) .compare-badge { background: var(--gray-200); color: var(--gray-700); }
+  .compare-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .compare-desc { font-size: 14px; color: var(--gray-700); line-height: 1.7; }
+
+  /* ═══════ Gem Config Block ═══════ */
+  .gem-config {
+    background: white;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 28px 0;
+    box-shadow: var(--shadow-md);
+  }
+  .gem-config-header {
+    background: var(--accent);
+    color: white;
+    padding: 14px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'IBM Plex Sans', sans-serif;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gem-config-body { padding: 24px; }
+  .gem-field { margin-bottom: 20px; }
+  .gem-field:last-child { margin-bottom: 0; }
+  .gem-field-label {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px; font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .gem-field-value {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 14px; line-height: 1.8;
+    color: var(--gray-800);
+  }
+
+  /* ═══════ Flow Diagram ═══════ */
+  .flow { display: flex; flex-direction: column; align-items: center; margin: 28px 0; }
+  .flow-step {
+    background: white; border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm); padding: 16px 24px;
+    width: 100%; max-width: 500px; text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .flow-step strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .flow-step span { font-size: 13px; color: var(--gray-600); }
+  .flow-step.active { border-color: var(--accent); background: var(--accent-bg); }
+  .flow-arrow { color: var(--gray-400); font-size: 20px; padding: 4px 0; }
+
+  /* ═══════ Summary ═══════ */
+  .summary-list { margin: 28px 0; }
+  .summary-item {
+    display: flex; gap: 20px; align-items: flex-start;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .summary-item:last-child { border-bottom: none; }
+  .summary-num {
+    flex-shrink: 0; width: 40px; height: 40px;
+    background: var(--accent); color: white;
+    border-radius: 12px; display: flex;
+    align-items: center; justify-content: center;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 18px; font-weight: 700;
+  }
+  .summary-text { flex: 1; }
+  .summary-text strong { display: block; font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .summary-text span { font-size: 15px; color: var(--gray-700); line-height: 1.8; }
+
+  /* ═══════ Checklist ═══════ */
+  .checklist { margin: 20px 0; }
+  .checklist-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0;
+    font-size: 15px; line-height: 1.7;
+    color: var(--gray-800);
+  }
+  .checklist-icon {
+    flex-shrink: 0; width: 24px; height: 24px;
+    border: 2px solid var(--gray-300); border-radius: 6px;
+    margin-top: 2px;
+  }
+
+  /* ═══════ Next Preview Grid ═══════ */
+  .next-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-top: 20px;
+  }
+  .next-item {
+    background: white; border-radius: var(--radius-sm);
+    padding: 16px; text-align: center;
+    border: 1px solid rgba(255,255,255,0.3);
+    box-shadow: var(--shadow-sm);
+  }
+  .next-item-icon { font-size: 24px; margin-bottom: 6px; }
+  .next-item-label { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+
+  /* ═══════ Responsive ═══════ */
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 24px; }
+    .hero { padding: 56px 20px 40px; }
+    .page { padding: 32px 18px 64px; }
+    .card { padding: 22px 20px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .next-grid { grid-template-columns: repeat(2, 1fr); }
+    .tab-btn { padding: 12px 14px; font-size: 12px; }
+    .gem-config-body { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- Hero -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-label">AI Training — Session 03</div>
+    <h1>AIに "調査から資料作成" まで<br>一気通貫でやらせる</h1>
+    <p>Session 01で頼み方を学び、Session 02で自分だけのAIを手に入れた。<br>今回は、AIに「調べる→まとめる→スライドにする」を全部やらせます。<br>そして最後に、どんな素材でもスライドにしてくれるGemを完成させます。</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        60–90 min
+      </div>
+      <div class="hero-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        Hands-on
+      </div>
+      <div class="hero-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Gemini Advanced（課金必須）
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- Tab Navigation -->
+<!-- ═══════════════════════════════════════════ -->
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-page="0">振り返り</button>
+    <button class="tab-btn" data-page="1">ディープリサーチ</button>
+    <button class="tab-btn" data-page="2">スライドGem構築</button>
+    <button class="tab-btn" data-page="3">業務棚卸し</button>
+    <button class="tab-btn" data-page="4">まとめ</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- Pages -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="page-container">
+
+<!-- ━━━━━ Page 0: 振り返り ━━━━━ -->
+<div class="page active" data-page="0">
+  <div class="section-header">
+    <div class="section-number">Section 01</div>
+    <h2 class="section-title">前回の振り返り</h2>
+  </div>
+
+  <div class="prose">
+    <p>Session 02 では、<strong>Gems（自分専用AI）</strong>を作りました。<br>ここまでの3回で積み上げてきたことを確認しましょう。</p>
+  </div>
+
+  <div class="flow">
+    <div class="flow-step">
+      <strong>Session 01 — 頼み方の土台</strong>
+      <span>4観点で仕事を分解 / メタプロンプトで壁打ち</span>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step">
+      <strong>Session 02 — 自分専用AIを作る</strong>
+      <span>ファイル読み取り / Gems構築 / 議事録Gem</span>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step active">
+      <strong>Session 03 — 調査から資料作成まで</strong>
+      <span>ディープリサーチ / 素材→スライド変換Gem</span>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card card-purple">
+    <div class="card-label card-label-purple">宿題チェック</div>
+    <div class="checklist">
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>議事録Gemを使ってみた？</strong><br>定例会議で使ってみた結果はどうでしたか？</span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>業務の棚卸しをした？</strong><br>毎日・毎週の業務で、AIに任せられそうなものは見つかりましたか？<br>（後半で一緒に見ていきます）</span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>Gemini Advanced に課金した？</strong><br>今日のディープリサーチは有料プラン限定の機能です。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p>💡 課金がまだでも大丈夫です。今日は講師の画面で実演しながら進めます。<br>次回までに課金して、自分で試してみてください。</p>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn hidden">← 前へ</button>
+    <span class="page-counter">1 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(1)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 1: ディープリサーチ ━━━━━ -->
+<div class="page" data-page="1">
+  <div class="section-header">
+    <div class="section-number">Section 02</div>
+    <h2 class="section-title">ディープリサーチ — AIに本格的な調査をさせる</h2>
+  </div>
+
+  <div class="prose">
+    <p>普段のAIとの会話は、質問すると「知っていること」から答えを返してくれます。<br>でもそれは、AIの頭の中にある情報の範囲に限られます。</p>
+    <p><strong>ディープリサーチ</strong>は、AIが実際にインターネットを徹底的に調べ上げて、<br>その結果をレポートとしてまとめてくれる機能です。</p>
+  </div>
+
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="compare-badge">通常の質問</div>
+      <div class="compare-title">「知ってることを答える」</div>
+      <div class="compare-desc">
+        AIの学習データの中から回答。<br>
+        速いが、最新情報は不足しがち。<br>
+        ソースが不明なことが多い。
+      </div>
+    </div>
+    <div class="compare-card highlight">
+      <div class="compare-badge">ディープリサーチ</div>
+      <div class="compare-title">「調べてからまとめる」</div>
+      <div class="compare-desc">
+        AIが数十〜数百のWebページを巡回。<br>
+        政府統計・業界レポート・最新ニュースを網羅。<br>
+        <strong>コンサルタント級の調査レポート</strong>が数分で完成。
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-icon">🔍</div>
+    <div class="callout-text">
+      通常のAIが「頭の良い部下」なら、<br>ディープリサーチは「調査チームを丸ごと動かす」感覚。
+    </div>
+    <div class="callout-sub">
+      調査にかかる時間は数分。人間が同じことをやったら、半日〜1日はかかる内容です。
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <div class="card-label card-label-purple">ディープリサーチの使い方</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-content">
+          <div class="step-title">モードを切り替える</div>
+          <div class="step-desc">Geminiの入力欄の横にあるモード選択で「ディープリサーチ」を選択。<br><span style="font-size: 13px; color: var(--gray-500);">※ Gemini Advancedプラン限定の機能です。</span></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-content">
+          <div class="step-title">調査テーマを入力する</div>
+          <div class="step-desc">「○○について調べて」と普通に入力するだけ。<br>ただし、<strong>背景や目的を添えるとレポートの質が上がります</strong>。<br>（ここでSession 01の「前提を渡す」が効いてきます）</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-content">
+          <div class="step-title">調査計画を確認する</div>
+          <div class="step-desc">AIが「こういう方針で調べます」と計画を提示します。<br>必要であれば「○○も調べてほしい」と追加指示を出せます。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">4</div>
+        <div class="step-content">
+          <div class="step-title">レポートを受け取る</div>
+          <div class="step-desc">数分後、ソース付きの詳細なレポートが届きます。<br>このレポートが、スライドの「素材」になります。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 実践 -->
+  <div class="practice">
+    <div class="practice-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      実践タイム — ディープリサーチを使ってみよう
+    </div>
+    <div class="prose">
+      <p>実際にディープリサーチで調査をしてみましょう。</p>
+    </div>
+    <div class="prompt-box">ディープリサーチでお願いします。<br><br>BtoC企業の店舗運営における、AIを活用した業務効率化の最新事例を調べてください。<br><br>【背景】<br>私はBtoC企業の経営者です。店舗の人手不足が深刻化しており、AIで業務を効率化したいと考えています。<br><br>【知りたいこと】<br>- 他社がどのようにAIを導入しているか（具体事例）<br>- 導入コストと効果の目安<br>- 小規模な店舗でもすぐに始められる施策<br><br>レポートとしてまとめてください。</div>
+    <div class="prose" style="font-size: 14px; color: var(--gray-500); margin-top: 12px;">
+      <p>💡 このプロンプトには、Session 01で学んだ「目的・相手・成果物・制約」が自然に入っています。<br>ディープリサーチでも、前提を渡すことでレポートの的確さが変わります。</p>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(0)">← 前へ</button>
+    <span class="page-counter">2 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(2)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 2: スライドGem構築 ━━━━━ -->
+<div class="page" data-page="2">
+  <div class="section-header">
+    <div class="section-number">Section 03</div>
+    <h2 class="section-title">「素材→スライド変換Gem」を作る</h2>
+  </div>
+
+  <div class="prose">
+    <p>ディープリサーチで素材（レポート）が手に入りました。<br>次は、この素材をスライドに変換します。</p>
+    <p>でも、今日作るのは「このレポート専用のスライド」ではありません。<br><strong>どんな素材を渡しても、スライドにしてくれるGem</strong>を作ります。</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-icon">💎</div>
+    <div class="callout-text">
+      ディープリサーチの結果も、議事録も、手書きメモも、売上データも。<br>
+      <strong>何を渡してもスライドにしてくれるGem</strong>を1つ作る。
+    </div>
+    <div class="callout-sub">
+      素材の種類ごとにGemを作る必要はありません。<br>
+      「素材を受け取って→整理して→スライドにする」という<strong>汎用的なGem</strong>を1つ作ればOK。
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ステップ1: メタプロンプトでプロンプトを作る -->
+  <div class="prose">
+    <p>ここで、Session 01のメタプロンプトが再登場します。<br>Gemの指示文を自分でゼロから書くのではなく、<strong>AIに一緒に作ってもらいます</strong>。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label card-label-purple">ステップ1 — メタプロンプトで指示文を作る</div>
+    <div class="prose" style="margin-bottom: 16px;">
+      <p>まずGemini（通常チャット）で、こう相談します。</p>
+    </div>
+    <div class="prompt-box">これからGemini の Gem（カスタムAI）を作りたいので、一緒にカスタム指示文を考えてください。<br><br>【Gemの目的】<br>私がどんな素材（リサーチレポート、議事録、手書きメモの文字起こし、売上データ、会議の要約など）を渡しても、プレゼンテーション用のスライドにまとめてくれるGemを作りたい。<br><br>【やってほしいこと】<br>- 素材を受け取ったら、まず中身を整理・分析する<br>- 足りない情報があれば質問してくれる<br>- 構成案（アウトライン）を提示してからスライドを作る<br>- キャンバスモードでHTMLスライドとして出力する<br><br>【制約】<br>- 1スライド1メッセージ。詰め込みすぎない<br>- 専門用語を避け、聴衆に合わせた表現にする<br>- BtoC企業の経営者が社内会議で使うことが多い<br><br>まず、足りない情報があれば質問してください。<br>質問→回答を繰り返して、最終的にそのままGemのカスタム指示欄に貼れる完成版を作ってください。</div>
+    <div class="prose" style="font-size: 14px; color: var(--gray-600); margin-top: 16px;">
+      <p>このプロンプトの構造、見覚えがありませんか？<br>Session 01で学んだ<strong>メタプロンプト</strong>そのものです。</p>
+      <p>つまり今、<strong>AIに「AIの設計図を作らせている」</strong>わけです。<br>これがメタプロンプトの真骨頂——「AIでAIをカスタマイズする」。</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ステップ2: 壁打ちして完成させる -->
+  <div class="card">
+    <div class="card-label card-label-purple">ステップ2 — AIとの壁打ちで指示文を完成させる</div>
+    <div class="prose">
+      <p>AIが質問を返してきます。たとえば——</p>
+    </div>
+    <div class="note" style="margin-top: 12px;">
+      <p style="font-family: 'IBM Plex Mono', monospace; font-size: 13.5px;">
+        💬 「スライドのデザインテイストに希望はありますか？（シンプル / ビジュアル重視 / データ重視）」<br>
+        💬 「スライドの枚数に上限はありますか？」<br>
+        💬 「プレゼンの場面は主にどういうものですか？（経営会議 / チーム共有 / 外部提案）」<br>
+        💬 「素材に表やグラフが含まれる場合、スライドにも反映しますか？」
+      </p>
+    </div>
+    <div class="prose" style="font-size: 14px; color: var(--gray-600); margin-top: 16px;">
+      <p>これに1つずつ答えていくだけで、<strong>自分の業務にぴったりの指示文</strong>が完成します。</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ステップ3: Gemとして保存 -->
+  <div class="card">
+    <div class="card-label card-label-purple">ステップ3 — 完成した指示文をGemに保存する</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-content">
+          <div class="step-title">AIが完成版を出力してくれる</div>
+          <div class="step-desc">壁打ちが終わると、「そのままGemに貼れる完成版」を出してくれます。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-content">
+          <div class="step-title">Gemマネージャーで新規作成</div>
+          <div class="step-desc">Session 02でやったのと同じ手順です。名前をつけて、カスタム指示に貼り付ける。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-content">
+          <div class="step-title">保存して完成</div>
+          <div class="step-desc">これで「どんな素材を渡してもスライドにしてくれるGem」が手に入ります。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 参考：完成イメージ -->
+  <div class="gem-config">
+    <div class="gem-config-header">
+      💎 完成イメージ — 素材→スライド変換Gem
+    </div>
+    <div class="gem-config-body">
+      <div class="gem-field">
+        <div class="gem-field-label">Name</div>
+        <div class="gem-field-value">スライドメーカー</div>
+      </div>
+      <div class="gem-field">
+        <div class="gem-field-label">Instructions（壁打ちで完成させた指示文のイメージ）</div>
+        <div class="gem-field-value" style="font-size: 13.5px; font-family: 'IBM Plex Mono', 'Noto Sans JP', monospace; line-height: 2;">
+          あなたは、渡された素材をプレゼンテーション用スライドに変換する専門AIです。<br><br>
+
+          <strong style="color: var(--purple-600);">【対応する素材】</strong><br>
+          リサーチレポート、議事録、手書きメモの文字起こし、売上データ、会議の要約、自由記述のメモなど、あらゆる形式の素材に対応する。<br><br>
+
+          <strong style="color: var(--purple-600);">【手順】</strong><br>
+          1. 素材を受け取ったら、まず中身を読み込み、主要なポイントを箇条書きで整理して提示する。<br>
+          2. 以下を質問する：<br>
+          　- このスライドは誰に見せますか？<br>
+          　- 伝えたい結論や主張は何ですか？<br>
+          　- 枚数やボリュームの希望はありますか？<br>
+          　- トーン（フォーマル / カジュアル）の希望はありますか？<br>
+          3. 回答をもとにスライドの構成案（アウトライン）を提示する。<br>
+          4. OKが出たら、キャンバスモードでHTMLスライドを生成する。<br><br>
+
+          <strong style="color: var(--purple-600);">【制約】</strong><br>
+          - 1スライドにつき伝えるメッセージは1つだけ。情報を詰め込まない。<br>
+          - テキストは短く。図・表・アイコンを積極的に活用する。<br>
+          - 専門用語は避け、聴衆に合わせた平易な言葉を使う。<br>
+          - 素材に含まれる事実やデータは勝手に省略しない。<br>
+          - 素材に不足がある場合は推測せず、質問で確認する。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p>💡 上記はあくまで「完成イメージ」です。<strong>実際の指示文は、今日のメタプロンプトの壁打ちで自分用にカスタマイズして作ります</strong>。<br>自分の業務に合わせた質問項目や制約が入るので、このイメージよりもっと強力になります。</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 実践 -->
+  <div class="practice">
+    <div class="practice-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      実践タイム — スライド変換Gemを完成させよう
+    </div>
+    <div class="steps" style="margin-top: 16px;">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-content">
+          <div class="step-title">メタプロンプトでAIと壁打ち</div>
+          <div class="step-desc">上のメタプロンプトをGeminiに投げて、AIの質問に答えていってください。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-content">
+          <div class="step-title">完成した指示文をGemに保存</div>
+          <div class="step-desc">AIが出力した「完成版」をコピーして、Gemマネージャーで新しいGemを作成。カスタム指示に貼り付けて保存。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-content">
+          <div class="step-title">ディープリサーチの結果を渡してテスト</div>
+          <div class="step-desc">さっき取得したディープリサーチのレポートを、作ったGemにそのまま渡してみましょう。<br>素材→質問→構成案→スライド生成の流れが体験できます。</div>
+        </div>
+      </div>
+    </div>
+    <div class="prose" style="font-size: 14px; color: var(--gray-500); margin-top: 12px;">
+      <p>このGemは、ディープリサーチ専用ではありません。<br>明日から、議事録でも手書きメモでも売上データでも——<strong>何を渡してもスライドにしてくれます</strong>。</p>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(1)">← 前へ</button>
+    <span class="page-counter">3 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(3)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 3: 業務棚卸し ━━━━━ -->
+<div class="page" data-page="3">
+  <div class="section-header">
+    <div class="section-number">Section 04</div>
+    <h2 class="section-title">業務棚卸し — 次にAI化するのは何？</h2>
+  </div>
+
+  <div class="prose">
+    <p>ここまでの3回で、皆さんの手元にはこれだけのAIツールが揃いました。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label card-label-purple">今ある武器</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker" style="background: var(--blue-600);">1</div>
+        <div class="step-content">
+          <div class="step-title">メタプロンプト</div>
+          <div class="step-desc">何をやりたいか伝えるだけで、AIが質問→整理→完成版プロンプトを作ってくれる。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker" style="background: var(--green-600);">2</div>
+        <div class="step-content">
+          <div class="step-title">議事録Gem</div>
+          <div class="step-desc">文字起こしデータを渡すだけで、ビジネス議事録が完成する。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker" style="background: var(--purple-600);">3</div>
+        <div class="step-content">
+          <div class="step-title">スライド変換Gem</div>
+          <div class="step-desc">どんな素材を渡しても、プレゼン用スライドにまとめてくれる。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker" style="background: var(--yellow-600);">4</div>
+        <div class="step-content">
+          <div class="step-title">ディープリサーチ</div>
+          <div class="step-desc">業界動向・競合分析・市場調査をAIに丸投げできる。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="prose">
+    <p>次のステップは、<strong>これらの武器を日常業務に組み込むこと</strong>です。<br>前回の宿題で棚卸しした業務を、一緒に見ていきましょう。</p>
+  </div>
+
+  <div class="card card-yellow">
+    <div class="card-label card-label-yellow">棚卸しの視点</div>
+    <div class="prose">
+      <p>業務を「AI化できるか？」で判断するとき、こう考えてみてください。</p>
+    </div>
+    <div class="steps" style="margin-top: 16px;">
+      <div class="step">
+        <div class="step-marker" style="background: var(--green-600);">✓</div>
+        <div class="step-content">
+          <div class="step-title">すぐにAI化できる</div>
+          <div class="step-desc">文章を書く、要約する、翻訳する、データを整理する、報告書を作る、メールを書く——<strong>テキストのインプットとアウトプットで完結する作業</strong>はほぼすべてAIに任せられます。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker" style="background: var(--yellow-600);">△</div>
+        <div class="step-content">
+          <div class="step-title">工夫すればAI化できる</div>
+          <div class="step-desc">判断が必要な業務、人との調整が入る業務。<br>AIに「下書き」や「たたき台」を作らせて、<strong>最終判断だけ人間がやる</strong>形にできます。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker" style="background: var(--red-600);">✗</div>
+        <div class="step-content">
+          <div class="step-title">今はまだ難しい</div>
+          <div class="step-desc">物理的な作業（調理、接客、清掃）、高度な感情対応（クレーム対応の本番）。<br>ただし、<strong>その周辺業務</strong>（マニュアル作成、クレーム対応の下書き）はAI化できます。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="practice">
+    <div class="practice-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      ディスカッション — あなたの業務、AI化できます？
+    </div>
+    <div class="prose">
+      <p>棚卸しした業務リストを見ながら、一緒に判定していきましょう。</p>
+      <p style="font-size: 14px; color: var(--gray-600); margin-top: 8px;">「これは無理だろう」と思っているものでも、分解してみると意外とAI化できる部分が見つかることがあります。<br>遠慮なく出してみてください。「できますよ」と言えるかもしれません。</p>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(2)">← 前へ</button>
+    <span class="page-counter">4 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(4)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 4: まとめ ━━━━━ -->
+<div class="page" data-page="4">
+  <div class="section-header">
+    <div class="section-number">Section 05</div>
+    <h2 class="section-title">今日のまとめ</h2>
+  </div>
+
+  <div class="prose">
+    <p>今日お伝えしたかったことは、<strong>シンプルに3つ</strong>です。</p>
+  </div>
+
+  <div class="summary-list">
+    <div class="summary-item">
+      <div class="summary-num">1</div>
+      <div class="summary-text">
+        <strong>ディープリサーチで、本格調査を数分で終わらせる</strong>
+        <span>AIが数十〜数百のWebページを巡回して、ソース付きレポートを作ってくれる。<br>業界動向・競合分析・市場調査——コンサルタントに頼んでいたレベルの調査が、<br><strong>自分の手元で、数分で完了する時代です。</strong></span>
+      </div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num">2</div>
+      <div class="summary-text">
+        <strong>「何を渡してもスライドにしてくれるGem」が手に入った</strong>
+        <span>ディープリサーチの結果でも、議事録でも、手書きメモでも、売上データでも。<br>素材をポンと渡すだけで、質問→整理→構成→スライド生成まで全部やってくれる。<br><strong>メタプロンプトで設計し、Gemとして保存する——この流れが使いこなしの型です。</strong></span>
+      </div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num">3</div>
+      <div class="summary-text">
+        <strong>Session 01〜03は、すべて繋がっている</strong>
+        <span>メタプロンプト（Session 01）→ Gem化（Session 02）→ 調査＋汎用Gem構築（Session 03）。<br>新しいスキルを次々と覚えたのではなく、<strong>同じ考え方を深く使い回しただけ</strong>。<br>これからもこの「考え方」が応用の土台になります。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-purple" style="margin-top: 36px;">
+    <div class="prose" style="text-align: center;">
+      <p>3回のセッションで手に入れたものは、<br>テクニックではなく<strong>「AIとの協働の型」</strong>です。</p>
+      <p style="font-size: 14px; color: var(--gray-600); margin-top: 12px;">
+        ① 自分の仕事を言葉にして、AIに渡せる形にする<br>
+        ② AIに壁打ちしてもらい、一緒に整理する<br>
+        ③ うまくいった型は保存して、何度でも使い回す<br><br>
+        この3ステップは、どんな業務にも、どんなAIツールにも通用します。
+      </p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 宿題 -->
+  <div class="card">
+    <div class="card-label card-label-purple">今日の宿題</div>
+    <div class="checklist">
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>スライド変換Gemを実務で使ってみる</strong><br>次の経営会議や社内共有で、実際の素材を渡してスライドを作ってみてください。</span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>ディープリサーチで1つ調べてみる</strong><br>気になっている業界トピックや競合情報を、ディープリサーチで調べてみてください。</span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>業務棚卸しリストを1つ実行する</strong><br>今日のディスカッションで「AI化できそう」と判定した業務を、1つ実際にやってみてください。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- これまでの学びの全体像 -->
+  <div class="card card-blue">
+    <div class="card-label card-label-blue">ここまでの全体像</div>
+    <div class="flow">
+      <div class="flow-step">
+        <strong>Session 01 — 頼み方の土台</strong>
+        <span>4観点 / CO-STAR / CRAFT / メタプロンプト</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <strong>Session 02 — 自分専用AIを作る</strong>
+        <span>ファイル読み取り / Gems / 議事録Gem</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step active">
+        <strong>Session 03 — 調査から資料作成まで</strong>
+        <span>ディープリサーチ / 素材→スライド変換Gem</span>
+      </div>
+    </div>
+    <div class="prose" style="font-size: 14px; color: var(--gray-600); margin-top: 16px; text-align: center;">
+      <p>すべてのセッションの資料は、ポータルサイトからいつでも振り返れます。</p>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(3)">← 前へ</button>
+    <span class="page-counter">5 / 5</span>
+    <button class="page-nav-btn hidden">次へ →</button>
+  </div>
+</div>
+
+</div><!-- /page-container -->
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- Script -->
+<!-- ═══════════════════════════════════════════ -->
+<script>
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const pages = document.querySelectorAll('.page');
+
+  function goPage(idx) {
+    tabBtns.forEach(b => b.classList.remove('active'));
+    tabBtns[idx].classList.add('active');
+    pages.forEach(p => p.classList.remove('active'));
+    pages[idx].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => goPage(parseInt(btn.dataset.page)));
+  });
+</script>
+
+</body>
+</html>
