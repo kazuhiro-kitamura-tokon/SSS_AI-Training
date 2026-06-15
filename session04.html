@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIで "自分だけの業務ツール" を作る</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-50: #e8f0fe; --blue-100: #d2e3fc; --blue-200: #aecbfa;
+    --blue-500: #4285f4; --blue-600: #1a73e8; --blue-700: #1967d2;
+    --green-50: #e6f4ea; --green-100: #ceead6; --green-600: #1e8e3e; --green-700: #188038;
+    --yellow-50: #fef7e0; --yellow-100: #feefc3; --yellow-600: #f9ab00;
+    --red-50: #fce8e6; --red-100: #fad2cf; --red-600: #d93025;
+    --purple-50: #f3e8fd; --purple-100: #e8d0fb; --purple-600: #9334e6;
+    --orange-50: #fef3e8; --orange-100: #fde5cc; --orange-200: #fbd0a0;
+    --orange-600: #e8710a; --orange-700: #d56407;
+    --gray-50: #f8f9fa; --gray-100: #f1f3f4; --gray-200: #e8eaed;
+    --gray-300: #dadce0; --gray-400: #bdc1c6; --gray-500: #9aa0a6;
+    --gray-600: #80868b; --gray-700: #5f6368; --gray-800: #3c4043; --gray-900: #202124;
+    --shadow-sm: 0 1px 2px rgba(60,64,67,0.1), 0 1px 3px rgba(60,64,67,0.08);
+    --shadow-md: 0 1px 3px rgba(60,64,67,0.12), 0 4px 8px rgba(60,64,67,0.08);
+    --radius: 12px; --radius-sm: 8px;
+    --accent: var(--orange-600); --accent-dark: var(--orange-700);
+    --accent-bg: var(--orange-50); --accent-border: var(--orange-100);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+    background: var(--gray-50); color: var(--gray-900);
+    line-height: 1.9; font-size: 16px; min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  /* ═══════ Global Nav ═══════ */
+  .global-nav {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 200;
+    padding: 0 24px; height: 52px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .global-nav-logo {
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 600;
+    color: rgba(255,255,255,0.9); text-decoration: none; letter-spacing: -0.02em;
+    transition: opacity 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .global-nav-logo:hover { opacity: 0.7; }
+  .global-nav-logo svg { width: 16px; height: 16px; opacity: 0.7; }
+  .global-nav-sessions { display: flex; gap: 4px; }
+  .global-nav-link {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500;
+    color: rgba(255,255,255,0.5); text-decoration: none;
+    padding: 6px 12px; border-radius: 100px; transition: all 0.2s;
+  }
+  .global-nav-link:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.1); }
+  .global-nav-link.active { color: rgba(255,255,255,0.95); background: rgba(255,255,255,0.15); }
+
+  /* ═══════ Hero ═══════ */
+  .hero {
+    background: linear-gradient(135deg, #e8710a 0%, #c2540a 50%, #9a3412 100%);
+    color: white; padding: 108px 24px 52px;
+    position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: -40%; right: -20%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero-inner { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+  .hero-label {
+    font-size: 13px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; opacity: 0.8; margin-bottom: 14px;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .hero h1 { font-size: 30px; font-weight: 700; line-height: 1.45; margin-bottom: 18px; }
+  .hero p { font-size: 15px; line-height: 1.8; opacity: 0.9; max-width: 600px; }
+  .hero-meta { margin-top: 28px; display: flex; gap: 24px; flex-wrap: wrap; }
+  .hero-meta-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; opacity: 0.85; font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .hero-meta-item svg { width: 18px; height: 18px; opacity: 0.9; }
+
+  /* ═══════ Tab Navigation ═══════ */
+  .tab-nav {
+    position: sticky; top: 0; z-index: 100; background: white;
+    border-bottom: 1px solid var(--gray-200); padding: 0 24px;
+    box-shadow: var(--shadow-sm); flex-shrink: 0;
+  }
+  .tab-nav-inner {
+    max-width: 760px; margin: 0 auto; display: flex;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tab-nav-inner::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0; padding: 14px 18px; font-size: 13px; font-weight: 500;
+    color: var(--gray-600); background: none; border: none;
+    border-bottom: 3px solid transparent; cursor: pointer; transition: all 0.2s;
+    white-space: nowrap; font-family: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+  }
+  .tab-btn:hover { color: var(--accent); background: var(--accent-bg); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ═══════ Page ═══════ */
+  .page-container { flex: 1; display: flex; flex-direction: column; }
+  .page {
+    display: none; max-width: 760px; width: 100%;
+    margin: 0 auto; padding: 48px 24px 80px;
+    animation: pageIn 0.3s ease;
+  }
+  .page.active { display: block; }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--gray-200);
+  }
+  .page-nav-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--gray-300); background: white; color: var(--gray-700);
+    transition: all 0.2s; font-family: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+  }
+  .page-nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .page-nav-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .page-nav-btn.primary:hover { background: var(--accent-dark); }
+  .page-nav-btn.hidden { visibility: hidden; }
+  .page-counter { font-size: 13px; color: var(--gray-500); font-family: 'IBM Plex Sans', sans-serif; }
+
+  /* ═══════ Typography ═══════ */
+  .section-header { margin-bottom: 32px; }
+  .section-number {
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 600;
+    color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .section-title { font-size: 24px; font-weight: 700; line-height: 1.4; }
+  .prose { font-size: 16px; line-height: 2; color: var(--gray-800); }
+  .prose p { margin-bottom: 20px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose strong { font-weight: 600; color: var(--gray-900); }
+
+  /* ═══════ Components ═══════ */
+  .card {
+    background: white; border-radius: var(--radius); padding: 28px 32px;
+    margin: 28px 0; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);
+  }
+  .card-blue { background: var(--blue-50); border-color: var(--blue-200); }
+  .card-green { background: var(--green-50); border-color: var(--green-100); }
+  .card-yellow { background: var(--yellow-50); border-color: var(--yellow-100); }
+  .card-purple { background: var(--purple-50); border-color: var(--purple-100); }
+  .card-orange { background: var(--orange-50); border-color: var(--orange-100); }
+  .card-label {
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px;
+  }
+  .card-label-blue { color: var(--blue-600); }
+  .card-label-green { color: var(--green-700); }
+  .card-label-yellow { color: var(--yellow-600); }
+  .card-label-purple { color: var(--purple-600); }
+  .card-label-orange { color: var(--orange-600); }
+
+  .callout {
+    background: linear-gradient(135deg, var(--orange-50) 0%, var(--yellow-50) 100%);
+    border: 1px solid var(--orange-100); border-radius: var(--radius);
+    padding: 28px 32px; margin: 32px 0; text-align: center;
+  }
+  .callout-icon { font-size: 28px; margin-bottom: 12px; }
+  .callout-text { font-size: 18px; font-weight: 600; line-height: 1.7; margin-bottom: 8px; }
+  .callout-sub { font-size: 14px; color: var(--gray-700); line-height: 1.8; }
+
+  .divider { height: 1px; background: var(--gray-200); margin: 36px 0; }
+  .note {
+    background: var(--yellow-50); border: 1px solid var(--yellow-100);
+    border-radius: var(--radius-sm); padding: 16px 20px; margin: 20px 0;
+    font-size: 14px; line-height: 1.8; color: var(--gray-800);
+  }
+
+  .practice {
+    background: white; border: 2px dashed var(--orange-200);
+    border-radius: var(--radius); padding: 28px 32px; margin: 32px 0;
+  }
+  .practice-label {
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .practice-label svg { width: 16px; height: 16px; }
+
+  .steps { margin: 28px 0; }
+  .step { display: flex; gap: 16px; margin-bottom: 20px; align-items: flex-start; }
+  .step:last-child { margin-bottom: 0; }
+  .step-marker {
+    flex-shrink: 0; width: 32px; height: 32px;
+    background: var(--accent); color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 600;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .step-desc { font-size: 15px; color: var(--gray-700); line-height: 1.7; }
+
+  .prompt-box {
+    background: var(--gray-900); color: #e8eaed; border-radius: var(--radius);
+    padding: 24px 28px; margin: 24px 0;
+    font-family: 'IBM Plex Mono', monospace; font-size: 13.5px; line-height: 1.8;
+    position: relative;
+  }
+  .prompt-box::before {
+    content: 'PROMPT'; position: absolute; top: 10px; right: 16px;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 10px; font-weight: 600;
+    letter-spacing: 0.1em; color: var(--gray-500);
+  }
+
+  .flow { display: flex; flex-direction: column; align-items: center; margin: 28px 0; }
+  .flow-step {
+    background: white; border: 1px solid var(--gray-200); border-radius: var(--radius-sm);
+    padding: 16px 24px; width: 100%; max-width: 500px; text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .flow-step strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .flow-step span { font-size: 13px; color: var(--gray-600); }
+  .flow-step.active { border-color: var(--accent); background: var(--accent-bg); }
+  .flow-arrow { color: var(--gray-400); font-size: 20px; padding: 4px 0; }
+
+  .gem-config {
+    background: white; border: 2px solid var(--accent); border-radius: var(--radius);
+    overflow: hidden; margin: 28px 0; box-shadow: var(--shadow-md);
+  }
+  .gem-config-header {
+    background: var(--accent); color: white; padding: 14px 24px;
+    font-size: 14px; font-weight: 600; font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .gem-config-body { padding: 24px; }
+  .gem-field { margin-bottom: 20px; }
+  .gem-field:last-child { margin-bottom: 0; }
+  .gem-field-label {
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 600;
+    color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .gem-field-value {
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm); padding: 14px 18px;
+    font-size: 14px; line-height: 1.8; color: var(--gray-800);
+  }
+
+  .summary-list { margin: 28px 0; }
+  .summary-item {
+    display: flex; gap: 20px; align-items: flex-start;
+    padding: 24px 0; border-bottom: 1px solid var(--gray-200);
+  }
+  .summary-item:last-child { border-bottom: none; }
+  .summary-num {
+    flex-shrink: 0; width: 40px; height: 40px;
+    background: var(--accent); color: white; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 18px; font-weight: 700;
+  }
+  .summary-text { flex: 1; }
+  .summary-text strong { display: block; font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .summary-text span { font-size: 15px; color: var(--gray-700); line-height: 1.8; }
+
+  .checklist { margin: 20px 0; }
+  .checklist-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0; font-size: 15px; line-height: 1.7; color: var(--gray-800);
+  }
+  .checklist-icon {
+    flex-shrink: 0; width: 24px; height: 24px;
+    border: 2px solid var(--gray-300); border-radius: 6px; margin-top: 2px;
+  }
+
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 28px 0; }
+  .compare-card {
+    background: white; border-radius: var(--radius);
+    border: 1px solid var(--gray-200); padding: 24px; box-shadow: var(--shadow-sm);
+  }
+  .compare-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 2px var(--orange-100), var(--shadow-md); }
+  .compare-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    font-family: 'IBM Plex Sans', sans-serif; margin-bottom: 10px;
+  }
+  .compare-card.highlight .compare-badge { background: var(--accent); color: white; }
+  .compare-card:not(.highlight) .compare-badge { background: var(--gray-200); color: var(--gray-700); }
+  .compare-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .compare-desc { font-size: 14px; color: var(--gray-700); line-height: 1.7; }
+
+  .next-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+  .next-item {
+    background: white; border-radius: var(--radius-sm); padding: 16px; text-align: center;
+    border: 1px solid rgba(255,255,255,0.3); box-shadow: var(--shadow-sm);
+  }
+  .next-item-icon { font-size: 24px; margin-bottom: 6px; }
+  .next-item-label { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+
+  /* ═══════ Phase Banner ═══════ */
+  .phase-banner {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--accent); color: white;
+    border-radius: var(--radius); padding: 16px 24px; margin: 28px 0;
+    font-size: 16px; font-weight: 600;
+  }
+  .phase-banner-icon { font-size: 24px; }
+  .phase-banner-sub { font-size: 13px; font-weight: 400; opacity: 0.85; margin-top: 2px; }
+
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 24px; }
+    .hero { padding: 92px 20px 40px; }
+    .page { padding: 32px 18px 64px; }
+    .card { padding: 22px 20px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .next-grid { grid-template-columns: repeat(2, 1fr); }
+    .tab-btn { padding: 12px 14px; font-size: 12px; }
+    .global-nav { padding: 0 16px; height: 48px; }
+    .global-nav-logo { font-size: 13px; }
+    .global-nav-link { font-size: 10px; padding: 5px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="global-nav">
+  <a href="index.html" class="global-nav-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1m-2 0h2"/></svg>
+    AI Training
+  </a>
+  <div class="global-nav-sessions">
+    <a href="session01.html" class="global-nav-link">S01</a>
+    <a href="session02.html" class="global-nav-link">S02</a>
+    <a href="session03.html" class="global-nav-link">S03</a>
+    <a href="session04.html" class="global-nav-link active">S04</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-label">AI Training — Session 04</div>
+    <h1>AIで "自分だけの業務ツール" を作る<br>— シフト管理を自動化する —</h1>
+    <p>まず「自分が使える」武器を手に入れる。<br>次に「みんなが使える」ツールに進化させる。<br>今日は、その両方に踏み出します。</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        60–90 min
+      </div>
+      <div class="hero-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        ハンズオン構築
+      </div>
+      <div class="hero-meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        Gems + GAS
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-page="0">振り返り</button>
+    <button class="tab-btn" data-page="1">要件整理</button>
+    <button class="tab-btn" data-page="2">シフト提案Gem</button>
+    <button class="tab-btn" data-page="3">Web App化</button>
+    <button class="tab-btn" data-page="4">まとめ</button>
+  </div>
+</nav>
+
+<div class="page-container">
+
+<!-- ━━━━━ Page 0: 振り返り ━━━━━ -->
+<div class="page active" data-page="0">
+  <div class="section-header">
+    <div class="section-number">Section 01</div>
+    <h2 class="section-title">ここまでの道のり & 今日のゴール</h2>
+  </div>
+
+  <div class="flow">
+    <div class="flow-step">
+      <strong>Session 01 — 頼み方の土台</strong>
+      <span>4観点 / メタプロンプト / 壁打ち</span>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step">
+      <strong>Session 02 — 自分専用AIを作る</strong>
+      <span>Gems / 議事録Gem / NotebookLM</span>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step">
+      <strong>Session 03 — 調査から資料まで</strong>
+      <span>ディープリサーチ / 素材→スライドGem</span>
+    </div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-step active">
+      <strong>Session 04 — AIで業務ツールを作る 🔨</strong>
+      <span>シフト管理の自動化</span>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="prose">
+    <p>今日のセッションは、<strong>2つのフェーズ</strong>で進めます。</p>
+  </div>
+
+  <div class="compare-grid">
+    <div class="compare-card highlight">
+      <div class="compare-badge">前半</div>
+      <div class="compare-title">🧑 自分が使える</div>
+      <div class="compare-desc">
+        シフト提案Gemを作る。<br>
+        従業員の情報と制約を覚えたAIが、<br>
+        最適なシフトを提案 → Excel出力。<br>
+        <strong>今日から自分の武器になる。</strong>
+      </div>
+    </div>
+    <div class="compare-card">
+      <div class="compare-badge">後半 → 次回以降</div>
+      <div class="compare-title">👥 皆が使える</div>
+      <div class="compare-desc">
+        GAS Web Appとしてオンライン公開。<br>
+        URLでスタッフ全員がアクセスできる。<br>
+        Gemini API連携で自動化。<br>
+        <strong>チーム全体の武器にする。</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-orange">
+    <div class="card-label card-label-orange">宿題チェック</div>
+    <div class="checklist">
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>スライド変換Gemを作って使ってみた？</strong></span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>ディープリサーチを試してみた？</strong></span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>損益計算書のExcelファイル</strong><br><span style="font-size: 13px; color: var(--gray-500);">まだの場合は次回までにお送りください。自動化ツールの構築に使います。</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn hidden">← 前へ</button>
+    <span class="page-counter">1 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(1)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 1: 要件整理 ━━━━━ -->
+<div class="page" data-page="1">
+  <div class="section-header">
+    <div class="section-number">Section 02</div>
+    <h2 class="section-title">シフト管理の要件整理</h2>
+  </div>
+
+  <div class="phase-banner">
+    <span class="phase-banner-icon">🧑</span>
+    <div>前半：自分が使える<div class="phase-banner-sub">シフト提案Gem構築に向けて、まず要件を整理する</div></div>
+  </div>
+
+  <div class="prose">
+    <p>AIにシフトを組ませるには、<strong>あなたの頭の中にある判断基準</strong>を言語化する必要があります。<br>これはSession 01で学んだ「前提の渡し方」と全く同じ作業です。</p>
+  </div>
+
+  <div class="card card-orange">
+    <div class="card-label card-label-orange">一緒に整理しましょう — 5つの質問</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-content">
+          <div class="step-title">従業員は何人？どんな人がいる？</div>
+          <div class="step-desc">名前、雇用形態（社員 / パート / アルバイト）、勤務可能な曜日や時間帯。<br>家庭の事情（お子さんの送迎、介護など）があれば、それも重要な情報です。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-content">
+          <div class="step-title">シフトの時間帯はどう分かれている？</div>
+          <div class="step-desc">ランチ / ディナー / 通し？ 何時〜何時？<br>時間帯ごとに最低何人必要ですか？</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-content">
+          <div class="step-title">守るべきルールは？</div>
+          <div class="step-desc">連勤の上限、最低出勤日数、土日の出勤バランス、<br>「この人とこの人は同じシフトに入れない」といった人間関係の制約など。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">4</div>
+        <div class="step-content">
+          <div class="step-title">シフトの期間と頻度は？</div>
+          <div class="step-desc">週単位で組む？ 月単位？ いつまでに確定させる？</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">5</div>
+        <div class="step-content">
+          <div class="step-title">今いちばん困っていることは？</div>
+          <div class="step-desc">「公平に組むのが大変」「特定の人に偏る」「急な変更に対応できない」——<br>一番解決したい課題を教えてください。ここがGemの設計の軸になります。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p>💡 この5つの質問に答えることで、<strong>Gemのカスタム指示文に必要な情報が全て揃います</strong>。<br>Session 01の4観点（目的・相手・成果物・制約）が、ツール設計にもそのまま使えています。</p>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(0)">← 前へ</button>
+    <span class="page-counter">2 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(2)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 2: シフト提案Gem ━━━━━ -->
+<div class="page" data-page="2">
+  <div class="section-header">
+    <div class="section-number">Section 03</div>
+    <h2 class="section-title">シフト提案Gemを作る</h2>
+  </div>
+
+  <div class="phase-banner">
+    <span class="phase-banner-icon">🧑</span>
+    <div>前半：自分が使える<div class="phase-banner-sub">対話しながら要件を引き出し、最適なシフトを提案してくれるGem</div></div>
+  </div>
+
+  <div class="prose">
+    <p>ここからは、Session 02で学んだ<strong>Gem構築</strong>の流れに入ります。</p>
+    <p>ただし今回のGemは、ちょっと特別です。<br><strong>Gem自身が質問しながら、従業員情報・制約・希望を聞き出してくれる</strong>設計にします。</p>
+    <p>つまり、Page 2で整理した5つの質問を、<strong>Gemがあなたに聞いてくれる</strong>のです。<br>あなたは、Gemと会話するだけ——答えていくだけでシフトが完成します。</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-icon">💎</div>
+    <div class="callout-text">
+      Gemを開いて "シフト組みたい" と言うだけ。<br>
+      AIが必要な情報を聞いてきて、答えるだけで完成。
+    </div>
+    <div class="callout-sub">
+      従業員情報を事前にまとめる必要なし。<br>
+      Gemとの対話の中で、自然に情報が整理されていきます。
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- メタプロンプト -->
+  <div class="card">
+    <div class="card-label card-label-orange">ステップ1 — メタプロンプトでGemの指示文を作る</div>
+    <div class="prose" style="margin-bottom: 16px;">
+      <p>Session 02と同じ流れです。まずGemini本体に相談して、Gemの指示文を一緒に作ります。<br>ポイントは、<strong>「Gem自身が対話的に要件を聞き出す」設計にすること</strong>です。</p>
+    </div>
+    <div class="prompt-box">これからGemini の Gem（カスタムAI）を作りたいので、一緒にカスタム指示文を考えてください。<br><br>【Gemの目的】<br>飲食店のシフト作成を自動化するGem。<br>ユーザー（店長）と対話しながら必要な情報を聞き出し、最適なシフトを提案して、Googleスプレッドシート形式で出力する。<br><br>【重要：対話型アプローチ】<br>このGemは、ユーザーに事前準備を求めない。<br>Gemを開いた瞬間から、Gem自身が質問を投げかけて、必要な情報を段階的に引き出す。<br>具体的には以下の順番で聞いてほしい：<br><br>① まず従業員について聞く<br>　「シフトに入る従業員を教えてください。名前、雇用形態（社員/パート/バイト）、勤務可能な曜日や時間帯、考慮すべき事情（家庭環境、通院等）があれば一緒に教えてください」<br><br>② 次にシフトの構造を聞く<br>　「シフトの時間帯はどう分かれていますか？（例：ランチ 10:00-15:00 / ディナー 17:00-22:00）各時間帯に最低何人必要ですか？」<br><br>③ 守るべきルールを聞く<br>　「シフトを組むときのルールを教えてください。例えば、連勤の上限、土日の出勤バランス、同じシフトに入れたくない組み合わせ、などはありますか？」<br><br>④ 対象期間と希望を聞く<br>　「何月何日〜何月何日のシフトを組みますか？各従業員の希望休や出勤希望はありますか？」<br><br>⑤ すべて揃ったら、制約を考慮してシフト案を2〜3パターン提示する<br><br>【出力形式】<br>- 各パターンの特徴（「Aさんの希望を優先」「土日の負担を均等化」等）を簡潔に説明<br>- 制約違反がある場合は警告を明示<br>- 選ばれたパターンをGoogleスプレッドシート形式（キャンバスモード）で出力<br>- 行: 日付、列: 従業員名、セル: 時間帯（ランチ/ディナー/休み）<br><br>【トーン】<br>- 飲食店の店長と話す感覚で、カジュアルで親しみやすく<br>- 専門用語は使わない<br>- 回答に対して「了解です！」等のリアクションを入れながら進める<br><br>まず、この設計に足りないところがあれば質問してください。<br>質問→回答を繰り返して、最終的にそのままGemのカスタム指示欄に貼れる完成版を作ってください。</div>
+  </div>
+
+  <div class="card card-orange">
+    <div class="card-label card-label-orange">ポイント</div>
+    <div class="prose">
+      <p>このプロンプトの構造をよく見てください。</p>
+      <p style="font-size: 14px; color: var(--gray-700); margin-top: 8px;">
+        ① まず質問して情報を集める → ② 整理して構造化する → ③ 成果物を出力する<br><br>
+        <strong>これは Session 01 のメタプロンプトそのもの</strong>です。<br>
+        違うのは、メタプロンプトの「壁打ち相手」をGemの中に組み込んだこと。<br>
+        つまりGem自身がメタプロンプトの役割を果たしてくれる設計です。
+      </p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 壁打ち → Gem保存 → テスト -->
+  <div class="card">
+    <div class="card-label card-label-orange">ステップ2 — 壁打ちして完成 → Gem保存 → テスト</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-content">
+          <div class="step-title">AIの質問に答えて指示文を完成させる</div>
+          <div class="step-desc">Geminiが「初回起動時の挨拶文は？」「情報が不十分だった場合の挙動は？」等を聞いてきます。<br>答えていくと、指示文がどんどん精緻になります。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-content">
+          <div class="step-title">完成版をGemに保存</div>
+          <div class="step-desc">Gemマネージャー → 新規作成 → 指示文を貼り付け → 保存。Session 02と同じ手順です。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-content">
+          <div class="step-title">Gemを開いてテスト</div>
+          <div class="step-desc">作ったGemを開くと、Gem自身が「こんにちは！シフトを一緒に作りましょう。まず、スタッフの情報を教えてください」と話しかけてきます。<br>あとは質問に答えていくだけ。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Excel出力 -->
+  <div class="card card-green">
+    <div class="card-label card-label-green">ステップ3 — Googleスプレッドシートで出力</div>
+    <div class="prose">
+      <p>Gemが提案したシフトを<strong>Googleスプレッドシート形式で出力</strong>してもらいます。</p>
+      <p style="font-size: 14px; color: var(--gray-700); margin-top: 8px;">
+        Geminiのキャンバスモードでスプレッドシートを選択すると、<br>
+        そのまま<strong>Googleスプレッドシートにエクスポート</strong>できます。<br>
+        エクスポートしたファイルはExcelとしてもダウンロード可能です。
+      </p>
+    </div>
+    <div class="flow" style="margin-top: 16px;">
+      <div class="flow-step">
+        <strong>Gemを開く</strong>
+        <span>「シフト組みたい」「来週のシフトお願い」</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <strong>Gemが質問してくる → 答える</strong>
+        <span>従業員、時間帯、ルール、希望を対話で整理</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <strong>AIが制約を考慮してシフト案を提示</strong>
+        <span>2〜3パターン、それぞれの特徴付き</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step active">
+        <strong>✅ スプレッドシートにエクスポート</strong>
+        <span>印刷 / Excel DL / スタッフへ共有リンク</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="practice">
+    <div class="practice-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      実践タイム — シフト提案Gemを完成させよう
+    </div>
+    <div class="prose">
+      <p>ここまでの流れを、実際にGeminiの画面で一緒にやっていきます。</p>
+      <p style="font-size: 14px; color: var(--gray-500); margin-top: 8px;">
+        完成させれば、<strong>明日からGemを開いて会話するだけ</strong>でシフト表が出てきます。<br>
+        事前準備なし。従業員リストを整理する必要もなし。<br>
+        Gemが全部聞いてくれるから、あなたは答えるだけです。
+      </p>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(1)">← 前へ</button>
+    <span class="page-counter">3 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(3)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 3: Web App化 ━━━━━ -->
+<div class="page" data-page="3">
+  <div class="section-header">
+    <div class="section-number">Section 04</div>
+    <h2 class="section-title">Web App化 — 皆が使えるツールにする</h2>
+  </div>
+
+  <div class="phase-banner" style="background: var(--blue-600);">
+    <span class="phase-banner-icon">👥</span>
+    <div>後半：皆が使える<div class="phase-banner-sub">GAS Web Appとしてオンライン公開 → URLでスタッフ全員がアクセス</div></div>
+  </div>
+
+  <div class="prose">
+    <p>前半で作ったGemは、<strong>自分だけの武器</strong>でした。<br>Gemini上で自分が使う分には完璧ですが、スタッフ全員には共有できません。</p>
+    <p>後半では、AIが作ったツールを<strong>Webアプリとしてオンラインに公開</strong>する方法を学びます。<br>URLを共有するだけで、スマホからでも誰でもアクセスできるようになります。</p>
+  </div>
+
+  <div class="callout" style="background: linear-gradient(135deg, var(--blue-50) 0%, var(--purple-50) 100%); border-color: var(--blue-100);">
+    <div class="callout-icon">🌐</div>
+    <div class="callout-text">
+      Geminiで作ったHTMLを、GAS Web Appに載せる。<br>
+      それだけで、自分専用ツールが全員のツールになる。
+    </div>
+    <div class="callout-sub">サーバー代ゼロ。アプリのインストール不要。ブラウザだけで動きます。</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <div class="card-label card-label-blue">Geminiでシフト管理UIを作る</div>
+    <div class="prose" style="margin-bottom: 16px;">
+      <p>まず、Geminiのキャンバスモードで<strong>Webブラウザ上で動くシフト管理画面</strong>を作ります。<br>前半のGemが「頭脳」だとしたら、こちらは「画面」です。</p>
+      <p style="font-size: 14px; color: var(--gray-600);">以下のプロンプトは「いい感じのWebアプリ」を一発で出すためにかなり詳細に書いています。<br>ここまで具体的に指示すると、やり直しが激減します。</p>
+    </div>
+    <div class="prompt-box">飲食店のシフト管理ツールをHTMLで作ってください。<br>1ファイルで完結する、ブラウザで動くWebアプリです。<br><br>【画面構成】<br>上部: ツール名「シフト管理」+ 対象月の選択（前月/次月ボタン）<br>メイン: 月間カレンダー形式のシフト表<br>　- 行: 従業員名（左固定列）<br>　- 列: 日付（1日〜月末）<br>　- セル: タップすると時間帯を選択できる（ランチ / ディナー / 通し / 休み）<br>　- 各時間帯を色で区別（ランチ: 青系, ディナー: オレンジ系, 通し: 緑系, 休み: グレー）<br>下部: 日別の人数サマリー（各日の合計出勤数を表示）<br><br>【機能】<br>- 従業員マスタ画面（追加/編集/削除）<br>　　名前、雇用形態（正社員/パート/アルバイト）、メモ欄<br>- セルをタップ → ポップアップで時間帯を選択して割り当て<br>- 連勤警告: 指定日数（デフォルト5日）以上の連勤でセルが赤枠になる<br>- 日ごとの最低必要人数を設定でき、不足時にその日の列が警告色になる<br>- 印刷ボタン（印刷用にスタイル最適化）<br>- データはブラウザのlocalStorageに自動保存（ページをリロードしても消えない）<br><br>【デザイン】<br>- 清潔感のあるフラットデザイン、白背景ベース<br>- フォント: system-ui（デバイス標準フォント）<br>- ヘッダーはダークカラー、コンテンツは白背景<br>- セルは十分な大きさ（スマホでもタップしやすい最低44px四方）<br>- 今日の日付の列にハイライト<br>- 土曜は青文字、日曜・祝日は赤文字<br><br>【レスポンシブ】<br>- PCでは全列表示、スマホでは横スクロール<br>- 従業員名の列は横スクロール時も左に固定<br>- タッチ操作に最適化（ホバーに依存しない）<br><br>【技術的な制約】<br>- HTML + CSS + JavaScript を1ファイルにまとめる<br>- 外部ライブラリは使わない（Vanilla JS）<br>- 日本語インターフェース<br>- 日本の祝日に対応（2026年分）</div>
+    <div class="note" style="margin-top: 16px;">
+      <p>💡 <strong>なぜここまで詳しく書くのか？</strong><br>
+      AIは「シンプルなデザインで」と言われても何がシンプルか判断できません。<br>
+      色の指定、セルのサイズ、スクロールの挙動まで具体的に書くと、<strong>一発で「使える」レベルのものが出てきます</strong>。<br>
+      やり直し回数が激減するので、結果的に早い。これもSession 01の「前提の渡し方」の応用です。</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <div class="card-label card-label-blue">GAS Web Appとしてオンラインに公開する</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-content">
+          <div class="step-title">Google Apps Script を開く</div>
+          <div class="step-desc"><a href="https://script.google.com" style="color: var(--blue-600);">script.google.com</a> → 「新しいプロジェクト」を作成。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-content">
+          <div class="step-title">HTMLファイルを追加してコードを貼る</div>
+          <div class="step-desc">「ファイル追加」→「HTML」→ Geminiのキャンバスで作ったコードを貼り付け。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-content">
+          <div class="step-title">doGet関数を書く（コピペでOK）</div>
+          <div class="step-desc" style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: var(--gray-50); padding: 12px 16px; border-radius: 8px; margin-top: 6px;">
+            function doGet() {<br>
+            &nbsp;&nbsp;return HtmlService<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;.createHtmlOutputFromFile('index')<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;.setTitle('シフト管理ツール');<br>
+            }
+          </div>
+          <div class="step-desc" style="margin-top: 8px;">この3行をコード.gsに貼り付けるだけです。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">4</div>
+        <div class="step-content">
+          <div class="step-title">デプロイ → URL発行</div>
+          <div class="step-desc">「デプロイ」→「新しいデプロイ」→ ウェブアプリ → アクセス：全員 → デプロイ。<br><strong>URLが発行されます。</strong></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-marker">5</div>
+        <div class="step-content">
+          <div class="step-title">スマホでアクセスして確認</div>
+          <div class="step-desc"><strong>今作ったツールが、もうオンラインで動いています。</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card card-purple">
+    <div class="card-label card-label-purple">次回以降の展望 — Gemini API連携</div>
+    <div class="prose">
+      <p>今日のGAS Web Appは「画面」だけです。<br>次回以降、ここに<strong>Gemini API</strong>を組み込めば——</p>
+      <p style="font-size: 14px; color: var(--gray-700); margin-top: 8px;">
+        Web App上の「AIに提案してもらう」ボタンを押すだけで、<br>
+        従業員データと制約がGemini APIに送られ、<br>
+        AIが最適なシフトを自動で組んで画面に表示される——<br>
+        <strong>前半で作ったGemの「頭脳」と、後半で作った「画面」が合体します。</strong>
+      </p>
+    </div>
+    <div class="flow" style="margin-top: 16px;">
+      <div class="flow-step">
+        <strong>🧑 今日：自分が使える</strong>
+        <span>Gem（頭脳）→ Excel出力</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <strong>🌐 今日：皆がアクセスできる</strong>
+        <span>GAS Web App（画面）→ URL共有</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step active">
+        <strong>🤖 次回：頭脳 + 画面 = 完全自動化</strong>
+        <span>Gemini API連携 → ボタン1つでAIがシフトを組む</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p>💡 今日、時間が足りなければ GAS Web App 構築は次回に回してOKです。<br>前半のシフト提案Gemだけでも、<strong>明日から実務で使える武器</strong>です。</p>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(2)">← 前へ</button>
+    <span class="page-counter">4 / 5</span>
+    <button class="page-nav-btn primary" onclick="goPage(4)">次へ →</button>
+  </div>
+</div>
+
+<!-- ━━━━━ Page 4: まとめ ━━━━━ -->
+<div class="page" data-page="4">
+  <div class="section-header">
+    <div class="section-number">Section 05</div>
+    <h2 class="section-title">今日のまとめ</h2>
+  </div>
+
+  <div class="summary-list">
+    <div class="summary-item">
+      <div class="summary-num">1</div>
+      <div class="summary-text">
+        <strong>AIは業務の「判断」も代行できる</strong>
+        <span>シフト作成で頭の中でやっていた複雑な調整——連勤制限、人間関係、家庭事情——を、AIに言語化して渡すだけで、考慮した最適案を出してくれる。<br><strong>「考える作業」もAIに任せられる時代です。</strong></span>
+      </div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num">2</div>
+      <div class="summary-text">
+        <strong>Gemで「自分の武器」、Web Appで「チームの武器」</strong>
+        <span>まずGemで自分が使えるツールを作る。<br>次にGAS Web Appに載せて、URLでチーム全員に共有する。<br><strong>「自分→チーム」の2段階で広げていくのが現実的な導入パスです。</strong></span>
+      </div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num">3</div>
+      <div class="summary-text">
+        <strong>Session 01〜04は、ずっと同じことをやっている</strong>
+        <span>頼み方の整理（S01）→ 保存して再利用（S02）→ 調査と資料化（S03）→ ツール構築（S04）。<br>全部の根っこにあるのは「<strong>自分の仕事を、AIに渡せる形に整理する力</strong>」。<br>この力がある限り、どんなツールでも作れます。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <div class="card-label card-label-orange">今日の宿題</div>
+    <div class="checklist">
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>シフト提案Gemで来週のシフトを組んでみる</strong><br>実際の従業員データで試して、精度を確認してください。<br>「ここが違う」「この制約が足りない」を見つけたら、Gemの指示文に追記しましょう。</span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>Gemの改善点をメモしておく</strong><br>使ってみて気づいた修正点を、次回一緒にブラッシュアップします。</span>
+      </div>
+      <div class="checklist-item">
+        <div class="checklist-icon"></div>
+        <span><strong>損益計算書のExcelファイルを共有する</strong><br>次回以降の題材として使います。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card card-blue">
+    <div class="card-label card-label-blue">4回の全体像</div>
+    <div class="flow">
+      <div class="flow-step">
+        <strong>Session 01 — 頼み方の土台</strong>
+        <span>4観点 / メタプロンプト / 壁打ち</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <strong>Session 02 — 自分専用AIを作る</strong>
+        <span>Gems / 議事録Gem / NotebookLM</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <strong>Session 03 — 調査から資料まで</strong>
+        <span>ディープリサーチ / 素材→スライドGem</span>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step active">
+        <strong>Session 04 — AIで業務ツールを作る</strong>
+        <span>シフト提案Gem / GAS Web App</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card card-orange">
+    <div class="card-label card-label-orange">次回以降の候補</div>
+    <div class="next-grid">
+      <div class="next-item">
+        <div class="next-item-icon">🤖</div>
+        <div class="next-item-label">Gemini API連携<br><span style="font-size: 11px; color: var(--gray-500);">頭脳+画面の合体</span></div>
+      </div>
+      <div class="next-item">
+        <div class="next-item-icon">📊</div>
+        <div class="next-item-label">損益計算書<br><span style="font-size: 11px; color: var(--gray-500);">自動化ツール</span></div>
+      </div>
+      <div class="next-item">
+        <div class="next-item-icon">📮</div>
+        <div class="next-item-label">従業員意見箱<br><span style="font-size: 11px; color: var(--gray-500);">AIヘルプデスク</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <button class="page-nav-btn" onclick="goPage(3)">← 前へ</button>
+    <span class="page-counter">5 / 5</span>
+    <button class="page-nav-btn hidden">次へ →</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const pages = document.querySelectorAll('.page');
+  function goPage(idx) {
+    tabBtns.forEach(b => b.classList.remove('active'));
+    tabBtns[idx].classList.add('active');
+    pages.forEach(p => p.classList.remove('active'));
+    pages[idx].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => goPage(parseInt(btn.dataset.page)));
+  });
+</script>
+</body>
+</html>
